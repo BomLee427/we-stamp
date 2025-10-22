@@ -34,9 +34,8 @@ const testStampPad = {
   slug: 'test',
   title: 'test',
   user: testUser,
-  goal: 50,
-  column: 10,
-  row: 5,
+  goal: 120,
+  perColumn: 12,
   records: [
     {
       uid: Math.random().toString(),
@@ -53,6 +52,8 @@ const route = useRoute()
 
 // region property
 const uid: string = route.params.uid as string
+let row: number = 10
+
 const stampPad: Ref<IStampPad | null> = ref(null)
 const stampMemo: Ref<string> = ref('')
 const stampImageUrl: Ref<string> = ref('')
@@ -60,6 +61,7 @@ const stampImageUrl: Ref<string> = ref('')
 
 onBeforeMount(() => {
   stampPad.value = testStampPad
+  row = Math.ceil(stampPad.value.goal / (stampPad.value.perColumn ?? 10))
 })
 
 function createRecord(): void {
@@ -72,14 +74,6 @@ function createRecord(): void {
   } as IRecord
   stampPad.value?.records.push(newRecord)
   stampMemo.value = ''
-}
-
-function getRecord(row: number, col: number): IRecord | null {
-  row = row - 1
-  col = col - 1
-  const colPerRow = stampPad.value?.column ?? 0
-  const index = row * colPerRow + col
-  return stampPad.value?.records[index] ?? null
 }
 
 function getRecordImage(record: IRecord): string {
@@ -95,15 +89,18 @@ function getRecordImage(record: IRecord): string {
     <button @click="createRecord()">stamp!</button>
   </div>
   <div>
-<!-- TODO display: grid로 -->
-    <div class="stamp-pad" v-if="stampPad">
-      <div class="stamp-pad-row" v-for="row in stampPad.row" :key="row">
-        <div class="stamp-pad-cell" v-for="col in stampPad.column" :key="col">
-          <template v-if="getRecord(row, col)">
-            <span>{{ getRecord(row, col).memo }}</span>
-            <img v-if="getRecordImage(getRecord(row, col))" :src="getRecordImage(getRecord(row, col))" alt="" />
-          </template>
-        </div>
+    <div
+      class="stamp-pad"
+      v-if="stampPad"
+      :style="{ '--row-count': row, '--column-count': stampPad.perColumn }"
+    >
+      <div class="stamp-pad-cell" v-for="index in stampPad.goal" :key="index">
+        <template v-for="record of [stampPad.records[index - 1]]" :key="'record' + index">
+          <template v-if="record">
+            <span>{{ record.memo }}</span>
+            <img v-if="getRecordImage(record)" :src="getRecordImage(record)" alt=""
+          /></template>
+        </template>
       </div>
     </div>
   </div>
@@ -111,14 +108,14 @@ function getRecordImage(record: IRecord): string {
 
 <style scoped>
 .stamp-pad {
-  display: inline-flex;
-  flex-direction: column;
+  --column-count: 10;
+  --row-count: 10;
+
+  display: inline-grid;
+  grid-template-columns: repeat(var(--column-count), 50px);
+  grid-template-rows: repeat(var(--row-count), 50px);
   border-top: 1px solid black;
   border-left: 1px solid black;
-}
-
-.stamp-pad-row {
-  display: flex;
 }
 
 .stamp-pad-cell {

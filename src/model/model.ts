@@ -25,8 +25,7 @@ export interface IStampPad {
   thumbnail?: IImageData
   user: IUser
   goal: number
-  column?: number
-  row?: number
+  perColumn?: number
   records: IRecord[]
   // createdAt: number
 }
